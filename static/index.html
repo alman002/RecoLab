@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>RecoLab · Find your next favorite</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23ffb785%22/%3E%3Cpath d=%22M12 8v16l12-8z%22 fill=%22%23271708%22/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #101622; --panel: #182232; --panel-hover: #202d40;
+      --field: #111a28; --ink: #f2f5fc; --sub: #b7c7dc; --muted: #93a5c0;
+      --border: #35465e; --accent: #ffb785; --accent-ink: #271708;
+      --blue: #a7c8ff; --good: #92dfbb; --bad: #ffb4b4;
+      --radius: 16px;
+      font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+      color: var(--ink); background: var(--bg); font-size: 16px;
+      line-height: 1.5;
+      color-scheme: dark;
+    }
+    *,*::before,*::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: var(--blue); }
+    button,input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    h1,h2,h3,p { margin: 0; }
+    .wrap { width: min(1180px, calc(100% - 40px)); margin: auto; }
+    .skip { position: absolute; left: 12px; top: -100px; padding: 12px; background: var(--accent); color: var(--accent-ink); z-index: 10; }
+    .skip:focus { top: 12px; }
+    header { border-bottom: 1px solid var(--border); }
+    .topbar { min-height: 74px; display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: -.6px; font-size: 23px; }
+    .brandmark { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+    .brandmark svg { width: 23px; }
+    nav { display: flex; gap: 22px; align-items: center; }
+    nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sub); font-size: .93rem; font-weight: 600; text-decoration: none; }
+    nav a:hover { color: var(--ink); text-decoration: underline; }
+    main { padding-bottom: 68px; }
+    .hero { padding: 60px 0 35px; display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,.8fr); align-items: center; gap: 36px; }
+    .eyebrow { color: var(--accent); font-size: .77rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin-top: 12px; max-width: 760px; font-size: clamp(2.6rem,5.1vw,4.55rem); line-height: 1.05; letter-spacing: -.055em; font-weight: 780; }
+    .intro { color: var(--sub); max-width: 660px; margin-top: 18px; font-size: 1.06rem; }
+    .demo-card { display: flex; align-items: center; gap: 18px; position: relative; min-height: 142px; border: 1px solid var(--border); border-radius: var(--radius); background: linear-gradient(135deg,#27394d,#172435); padding: 20px; overflow: hidden; }
+    .demo-card::before { position: absolute; width: 160px; height: 160px; right: -30px; top: -62px; content: ""; border: 1px solid #526c87; border-radius: 50%; pointer-events: none; }
+    .demo-graphic { flex: 0 0 76px; width: 76px; height: 76px; color: var(--blue); }
+    .demo-card p { color: var(--sub); font-size: .9rem; margin-top: 4px; }
+    .demo-card strong { font-size: 1.02rem; }
+    .section-grid { display: grid; grid-template-columns: minmax(0,1.13fr) minmax(0,.87fr); gap: 18px; align-items: start; }
+    .panel { padding: 24px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--border); }
+    .step { font-variant-numeric: tabular-nums; font-size: .75rem; color: var(--blue); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .panel h2 { font-size: 1.35rem; letter-spacing: -.025em; margin-top: 4px; line-height: 1.25; }
+    .panel .subhead { color: var(--sub); font-size: .91rem; margin-top: 6px; }
+    .search-form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin-top: 22px; align-items: end; }
+    .input-wrap { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+    label { font-size: .87rem; color: var(--sub); font-weight: 600; }
+    input[type=search] { width: 100%; min-height: 48px; border-radius: 10px; padding: 10px 13px; color: var(--ink); background: var(--field); border: 1px solid var(--border); appearance: none; }
+    input[type=search]::placeholder { color: var(--muted); opacity: 1; }
+    .btn { min-height: 46px; padding: 9px 15px; border-radius: 10px; font-weight: 700; border: 1px solid transparent; transition: background .18s ease,border .18s ease; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-primary:not(:disabled):hover { background: #ffcca6; }
+    .btn-primary:disabled { background: #39485a; color: #c7d4e6; }
+    .btn-secondary { border: 1px solid var(--border); background: var(--field); color: var(--ink); }
+    .btn-secondary:not(:disabled):hover { border-color: var(--blue); background: var(--panel-hover); }
+    .btn-secondary:disabled { color: var(--muted); }
+    .suggestions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: .84rem; color: var(--muted); }
+    .suggestions button { min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--sub); }
+    .suggestions button:hover { border-color: var(--blue); color: var(--ink); background: var(--panel-hover); }
+    .status { color: var(--sub); margin: 15px 0 8px; min-height: 24px; font-size: .91rem; }
+    .status.error { color: var(--bad); }
+    .status.success { color: var(--good); }
+    .results,.favorites,.recommendations { list-style: none; padding: 0; margin: 0; }
+    .results { display: grid; gap: 8px; }
+    .result-row { display: flex; gap: 12px; align-items: center; min-width: 0; padding: 12px; border: 1px solid var(--border); background: var(--field); border-radius: 12px; }
+    .poster { flex: 0 0 42px; width: 42px; height: 50px; border-radius: 7px; background: #355079; color: #c8dcfb; display: grid; place-items: center; font-size: .81rem; font-weight: 800; overflow: hidden; }
+    .poster[data-tone="1"] { background: #4c4267; color: #ecdefb; }
+    .poster[data-tone="2"] { background: #28594f; color: #c1f4db; }
+    .poster[data-tone="3"] { background: #674f31; color: #ffe1ad; }
+    .movie-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .movie-title { font-weight: 700; color: var(--ink); line-height: 1.35; }
+    .genre-line { color: var(--muted); font-size: .82rem; margin-top: 4px; }
+    .imdb-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--blue); font-size: .84rem; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+    .imdb-link:hover { color: var(--ink); }
+    .select-btn { font-size: .87rem; min-width: 80px; color: var(--blue); }
+    .select-btn[aria-pressed="true"] { color: var(--good); border-color: #548b78; }
+    .empty { display: grid; place-items: center; text-align: center; color: var(--sub); border: 1px dashed var(--border); border-radius: 12px; min-height: 124px; padding: 22px; font-size: .94rem; }
+    [hidden] { display: none !important; }
+    .panel-head { display: flex; gap: 15px; justify-content: space-between; align-items: flex-start; }
+    .counter { min-width: 54px; border-radius: 999px; background: #283d55; color: var(--blue); text-align: center; font-size: .86rem; font-weight: 750; padding: 7px 10px; }
+    .favorites { display: grid; gap: 8px; margin: 20px 0 14px; }
+    .favorite { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 11px; background: var(--field); border: 1px solid var(--border); padding: 8px 8px 8px 13px; }
+    .favorite > span { min-width: 0; overflow-wrap: anywhere; font-size: .91rem; font-weight: 650; }
+    .remove { display: grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--sub); border: 1px solid var(--border); background: transparent; border-radius: 8px; }
+    .remove:hover { color: var(--bad); border-color: var(--bad); }
+    .remove svg { width: 19px; height: 19px; }
+    .action { width: 100%; margin-top: 6px; }
+    .action-note { color: var(--muted); font-size: .81rem; margin-top: 9px; }
+    .results-section { padding-top: 42px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 15px; }
+    .section-heading h2 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.035em; margin-top: 4px; }
+    .section-heading p { color: var(--sub); font-size: .91rem; max-width: 660px; }
+    .recommendations { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
+    .rec-card { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); background: var(--panel); padding: 22px; position: relative; min-width: 0; }
+    .rec-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .79rem; font-weight: 800; margin-bottom: 12px; color: var(--muted); }
+    .rank { color: var(--blue); font-variant-numeric: tabular-nums; letter-spacing: .05em; }
+    .affinity { color: var(--accent); text-align: right; }
+    .rec-card h3 { font-size: 1.2rem; line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .genres { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .genre { color: var(--sub); background: var(--field); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; font-size: .78rem; }
+    .reason { border-top: 1px solid var(--border); padding-top: 12px; color: var(--sub); font-size: .9rem; }
+    .reason strong { display: block; color: var(--ink); margin-bottom: 4px; font-size: .79rem; text-transform: uppercase; letter-spacing: .08em; }
+    .match-meter { display: block; height: 5px; width: 100%; border: 0; border-radius: 999px; margin-bottom: 12px; background: var(--field); }
+    .match-meter::-webkit-meter-bar { background: var(--field); border: none; border-radius: 999px; }
+    .match-meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 999px; }
+    .match-meter::-moz-meter-bar { background: var(--accent); }
+    #rec-empty { min-height: 180px; }
+    .eval { padding-top: 48px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 18px 0; }
+    .metric { border: 1px solid var(--border); border-radius: 11px; background: var(--field); padding: 14px; min-width: 0; }
+    .metric strong { display: block; font-size: clamp(1.35rem,3.2vw,1.85rem); font-variant-numeric: tabular-nums; line-height: 1.22; overflow-wrap: anywhere; }
+    .metric span { color: var(--muted); font-size: .81rem; }
+    .table-container { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .91rem; font-variant-numeric: tabular-nums; }
+    th,td { text-align: left; padding: 12px 9px; border-bottom: 1px solid var(--border); }
+    th { color: var(--sub); font-size: .82rem; font-weight: 700; }
+    td:not(:first-child), th:not(:first-child) { text-align: right; white-space: nowrap; }
+    .metric-desc { margin-top: 14px; font-size: .85rem; color: var(--sub); }
+    .metric-desc strong { color: var(--ink); }
+    .info { color: var(--muted); font-size: .82rem; margin-top: 8px; }
+    footer { border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; padding: 22px 0; }
+    footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; margin-right: 9px; vertical-align: -.14em; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; gap: 22px; padding-top: 36px; }
+      .demo-card { min-height: auto; }
+      .section-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: calc(100% - 28px); }
+      .topbar { min-height: 68px; gap: 9px; }
+      nav { gap: 14px; }
+      nav a { font-size: .83rem; }
+      .brand { font-size: 20px; gap: 7px; }
+      .brandmark { width: 33px; height: 33px; }
+      .panel { padding: 17px; }
+      .recommendations { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .search-form { grid-template-columns: minmax(0,1fr) auto; }
+      .result-row { padding: 8px; gap: 8px; }
+      .poster { flex-basis: 34px; width: 34px; height: 44px; }
+      .select-btn { min-width: 64px; padding-inline: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#discover">Skip to movie search</a>
+  <header>
+    <div class="wrap topbar">
+      <a class="brand" href="#" aria-label="RecoLab home">
+        <span class="brandmark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <rect x="3.5" y="4" width="17" height="16" rx="2"></rect><path d="M7.5 4v16M16.5 4v16M3.5 9h4m-4 6h4m9-6h4m-4 6h4m-10-5 4.5 2.5-4.5 2.5z"></path>
+          </svg>
+        </span>
+        RecoLab
+      </a>
+      <nav aria-label="Main navigation"><a href="#discover">Discover</a><a href="#evaluation">Evaluation</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div>
+        <p class="eyebrow">Open-data recommender lab</p>
+        <h1 id="hero-heading">Find your next favorite.</h1>
+        <p class="intro">Choose movies you already enjoy, then discover new titles ranked for your taste. See why each recommendation appears and how the model performs against a baseline.</p>
+      </div>
+      <aside class="demo-card" aria-label="About this demo">
+        <svg class="demo-graphic" aria-hidden="true" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="40" cy="40" r="32" opacity=".35"></circle>
+          <path d="m14 27 26 13m26-13L40 40M40 40v28M40 40l-17 18m17-18 18 18"></path>
+          <circle cx="40" cy="40" r="7" fill="#ffb785" stroke="#ffb785"></circle>
+          <circle cx="14" cy="27" r="4" fill="#a7c8ff"></circle><circle cx="66" cy="27" r="4" fill="#a7c8ff"></circle>
+          <circle cx="22" cy="59" r="4" fill="#a7c8ff"></circle><circle cx="58" cy="59" r="4" fill="#a7c8ff"></circle>
+          <circle cx="40" cy="68" r="4" fill="#a7c8ff"></circle>
+        </svg>
+        <div><strong>Learn what the model sees</strong><p>Powered by MovieLens data. Optional links open IMDb's movie pages in a new tab. IMDb ratings and streaming availability are not included.</p></div>
+      </aside>
+    </section>
+    <section id="discover" class="section-grid" aria-label="Build your movie preference list">
+      <div class="panel">
+        <p class="step">Step 01 / Search</p>
+        <h2>Pick movies you love</h2>
+        <p class="subhead">Search the catalog by movie title.</p>
+        <form id="search-form" class="search-form" role="search">
+          <div class="input-wrap"><label for="search-input">Movie title</label><input id="search-input" name="q" type="search" autocomplete="off" placeholder="e.g. The Matrix" maxlength="150" required></div>
+          <button class="btn btn-primary" type="submit">Search</button>
+        </form>
+        <div class="suggestions" aria-label="Example searches">Try <button type="button" data-query="Toy Story">Toy Story</button><button type="button" data-query="Matrix">The Matrix</button><button type="button" data-query="Star Wars">Star Wars</button></div>
+        <p class="status" id="search-status" role="status" aria-live="polite"></p>
+        <ul class="results" id="search-results" aria-label="Search results"></ul>
+        <div class="empty" id="search-empty">Search a title to begin. Add up to 10 movies to your list.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div><p class="step">Step 02 / Your taste</p><h2>Selected movies</h2><p class="subhead">The model uses these titles as your preference signal.</p></div>
+          <span class="counter" id="selected-count" aria-label="Selected movies: 0 of 10">0 / 10</span>
+        </div>
+        <ul id="favorites" class="favorites" aria-label="Selected movie titles"></ul>
+        <div class="empty" id="favorite-empty">Your picks will appear here. Start with one movie; add more to make your taste profile clearer.</div>
+        <p class="status" id="favorite-status" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary action" id="recommend-btn" type="button" disabled>Get recommendations</button>
+        <p class="action-note">Selected movies are used for this session and won't appear in your results.</p>
+      </div>
+    </section>
+    <section class="results-section" id="recommendations" aria-labelledby="rec-heading">
+      <div class="section-heading">
+        <div><p class="step">Step 03 / Discover</p><h2 id="rec-heading">Your recommendations</h2></div>
+        <p>Affinity is a relative model score, not a probability you'll like a movie.</p>
+      </div>
+      <p class="status" id="rec-status" role="status" aria-live="polite"></p>
+      <div class="empty" id="rec-empty">Choose your favorites, then select Get recommendations to see ranked movies and their explanations.</div>
+      <ol class="recommendations" id="rec-list" aria-label="Ranked recommended movies"></ol>
+    </section>
+    <section class="eval" id="evaluation" aria-labelledby="eval-heading">
+      <div class="section-heading">
+        <div><p class="step">Model evaluation</p><h2 id="eval-heading">How well does it work?</h2></div>
+        <p>The offline benchmark compares the recommender with a popularity baseline on held-out interactions.</p>
+      </div>
+      <div class="panel" id="metrics-panel">
+        <div class="panel-head">
+          <div><h3>Offline ranking benchmark</h3><p class="subhead">Measured on the dataset, not on your current picks.</p></div>
+          <button type="button" id="load-metrics" class="btn btn-secondary">Refresh</button>
+        </div>
+        <p class="status" id="metrics-status" role="status" aria-live="polite"></p>
+        <div id="metrics-content" hidden>
+          <div id="dataset-stats" class="metrics-grid"></div>
+          <div class="table-container">
+            <table id="model-table" aria-label="Model ranking quality">
+              <thead><tr><th scope="col">Model</th><th scope="col" id="hit-heading">Hit rate</th><th scope="col" id="ndcg-heading">NDCG</th><th scope="col" id="recall-heading">Recall</th></tr></thead>
+              <tbody id="metric-rows"></tbody>
+            </table>
+          </div>
+          <p class="metric-desc"><strong>Hit rate:</strong> how often a relevant held-out item appears among the top results.<br><strong>NDCG:</strong> a ranking-quality score that rewards relevant items appearing earlier. <br><strong>Recall:</strong> the fraction of relevant held-out movies included in the top results. Higher is better for all three.</p>
+          <p id="split-info" class="info"></p>
+          <p id="benchmark-caveat" class="metric-desc"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap"><span>RecoLab · Movie recommendation experiment</span><span>Data: <a href="https://grouplens.org/datasets/movielens/" target="_blank" rel="noopener noreferrer">MovieLens / GroupLens</a></span></div></footer>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const el = (tag, className, content) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (content != null) node.textContent = String(content);
+      return node;
+    };
+    const maxFavorites = 10;
+    const favorites = new Map();
+    let searchController, recommendationController, metricsController;
+    let searchVersion = 0, recVersion = 0, metricsVersion = 0;
+    let fetchingRecommendations = false;
+    let searchRows = [];
+    const input = $('search-input'), recommendButton = $('recommend-btn');
+    const keyOf = movie => String(movie.id);
+    function genresOf(movie) {
+      return Array.isArray(movie.genres) ? movie.genres.map(String).filter(Boolean) :
+        (typeof movie.genres === 'string' ? movie.genres.split('|').filter(Boolean) : []);
+    }
+    function titleOf(movie) { return movie.title || 'Untitled movie'; }
+    function status(node, message, kind = '') {
+      node.replaceChildren();
+      node.className = 'status' + (kind === 'error' || kind === 'success' ? ' ' + kind : '');
+      if (kind === 'loading') {
+        const spinner = el('span', 'spinner');
+        spinner.setAttribute('aria-hidden', 'true');
+        node.append(spinner);
+      }
+      node.append(document.createTextNode(message));
+    }
+    async function json(url, options = {}) {
+      const response = await fetch(url, { ...options, headers: { Accept: 'application/json', ...options.headers } });
+      let body;
+      try { body = await response.json(); } catch { throw new Error('The server returned an unreadable response.'); }
+      if (!response.ok) {
+        const detail = [body.error, body.message, body.detail].find(v => typeof v === 'string');
+        throw new Error(detail || ('The request failed (HTTP ' + response.status + ').'));
+      }
+      return body;
+    }
+    function errorText(error) {
+      return error instanceof Error && error.message ? error.message : 'Please try again.';
+    }
+    function validMovie(movie) {
+      return movie && (typeof movie.id === 'number' || typeof movie.id === 'string') && typeof movie.title === 'string';
+    }
+    function imdbLink(movie) {
+      if (typeof movie.imdb_url !== 'string') return null;
+      const match = /^https:[/][/]www[.]imdb[.]com[/]title[/]tt([0-9]{7,})[/]?$/.exec(movie.imdb_url);
+      if (!match || match[0] !== movie.imdb_url || !/[1-9]/.test(match[1])) return null;
+      const link = el('a', 'imdb-link', 'Open on IMDb ↗');
+      link.setAttribute('href', movie.imdb_url);
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+      link.setAttribute('aria-label', 'Open ' + titleOf(movie) + ' on IMDb (opens in a new tab)');
+      return link;
+    }
+    function movieTile(movie) {
+      const tile = el('span', 'poster', titleOf(movie).split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase() || 'ML');
+      tile.dataset.tone = String(Math.abs(Number(movie.id) || 0) % 4);
+      tile.setAttribute('aria-hidden', 'true');
+      return tile;
+    }
+    function updateSearchButtons() {
+      for (const {movie, button} of searchRows) {
+        const selected = favorites.has(keyOf(movie));
+        button.textContent = selected ? 'Added ✓' : 'Add +';
+        button.setAttribute('aria-pressed', String(selected));
+        button.setAttribute('aria-label', 'Select ' + titleOf(movie));
+        button.disabled = !selected && favorites.size >= maxFavorites;
+      }
+    }
+    function renderSearch(movies) {
+      const list = $('search-results');
+      list.replaceChildren();
+      searchRows = [];
+      for (const movie of movies) {
+        const row = el('li', 'result-row');
+        const info = el('div', 'movie-info');
+        info.append(el('p', 'movie-title', titleOf(movie)), el('p', 'genre-line', genresOf(movie).join(' · ') || 'Genre not listed'));
+        const imdb = imdbLink(movie);
+        if (imdb) info.append(imdb);
+        const button = el('button', 'btn btn-secondary select-btn');
+        button.type = 'button';
+        button.addEventListener('click', () => toggleFavorite(movie));
+        row.append(movieTile(movie), info, button);
+        list.append(row);
+        searchRows.push({movie, button});
+      }
+      updateSearchButtons();
+    }
+    async function search() {
+      const q = input.value.trim();
+      searchController?.abort();
+      const version = ++searchVersion;
+      if (!q) {
+        renderSearch([]);
+        $('search-empty').hidden = false;
+        $('search-empty').textContent = 'Search a title to begin. Add up to 10 movies to your list.';
+        $('search-results').setAttribute('aria-busy', 'false');
+        status($('search-status'), '');
+        return;
+      }
+      searchController = new AbortController();
+      renderSearch([]);
+      $('search-empty').hidden = true;
+      $('search-results').setAttribute('aria-busy', 'true');
+      status($('search-status'), 'Searching the catalog…', 'loading');
+      try {
+        const result = await json('/api/movies?q=' + encodeURIComponent(q) + '&limit=30', {signal: searchController.signal});
+        if (version !== searchVersion) return;
+        if (!Array.isArray(result.movies)) throw new Error('The catalog response was incomplete.');
+        const movies = result.movies.filter(validMovie).slice(0, 30);
+        renderSearch(movies);
+        status($('search-status'), movies.length + (movies.length === 1 ? ' movie found' : ' movies found'));
+        if (!movies.length) {
+          $('search-empty').hidden = false;
+          $('search-empty').textContent = 'No movies matched. Try a shorter title or different spelling.';
+        }
+      } catch (error) {
+        if (version !== searchVersion || error.name === 'AbortError') return;
+        status($('search-status'), 'Search failed. ' + errorText(error), 'error');
+        $('search-empty').hidden = false;
+        $('search-empty').textContent = 'Try searching again.';
+      } finally {
+        if (version === searchVersion) $('search-results').setAttribute('aria-busy', 'false');
+      }
+    }
+    $('search-form').addEventListener('submit', event => { event.preventDefault(); search(); });
+    let debounce;
+    input.addEventListener('input', () => {
+      clearTimeout(debounce);
+      searchController?.abort();
+      ++searchVersion;
+      renderSearch([]);
+      $('search-results').setAttribute('aria-busy', 'false');
+      status($('search-status'), input.value.trim() ? 'Ready to search…' : '');
+      $('search-empty').hidden = true;
+      debounce = setTimeout(search, 280);
+    });
+    $('search-form').addEventListener('submit', () => clearTimeout(debounce));
+    document.querySelectorAll('[data-query]').forEach(button => button.addEventListener('click', () => {
+      clearTimeout(debounce);
+      input.value = button.dataset.query;
+      search();
+    }));
+    function resetRecommendations() {
+      recommendationController?.abort();
+      ++recVersion;
+      fetchingRecommendations = false;
+      $('rec-list').replaceChildren();
+      $('rec-list').setAttribute('aria-busy', 'false');
+      $('rec-empty').hidden = false;
+      $('rec-empty').textContent = favorites.size ?
+        'Your taste profile is ready. Select Get recommendations to rank new movies.' :
+        'Choose your favorites, then select Get recommendations to see ranked movies and their explanations.';
+      status($('rec-status'), '');
+    }
+    function toggleFavorite(movie, focusAfterRemoval = false) {
+      const key = keyOf(movie);
+      const removed = favorites.has(key);
+      if (removed) favorites.delete(key);
+      else {
+        if (favorites.size === maxFavorites) return;
+        favorites.set(key, movie);
+      }
+      resetRecommendations();
+      renderFavorites();
+      updateSearchButtons();
+      status($('favorite-status'), (removed ? 'Removed ' : 'Added ') + titleOf(movie) + '.');
+      if (focusAfterRemoval) {
+        const next = $('favorites').querySelector('button');
+        (next || input).focus();
+      }
+    }
+    function renderFavorites() {
+      const list = $('favorites');
+      list.replaceChildren();
+      for (const movie of favorites.values()) {
+        const li = el('li', 'favorite');
+        const button = el('button', 'remove');
+        button.type = 'button';
+        button.setAttribute('aria-label', 'Remove ' + titleOf(movie));
+        button.textContent = '×';
+        button.addEventListener('click', () => toggleFavorite(movie, true));
+        li.append(el('span', '', titleOf(movie)), button); list.append(li);
+      }
+      $('selected-count').textContent = favorites.size + ' / ' + maxFavorites;
+      $('selected-count').setAttribute('aria-label', 'Selected movies: ' + favorites.size + ' of ' + maxFavorites);
+      $('favorite-empty').hidden = favorites.size > 0;
+      recommendButton.disabled = !favorites.size || fetchingRecommendations;
+      recommendButton.textContent = fetchingRecommendations ? 'Finding recommendations…' : 'Get recommendations';
+    }
+    function renderRecommendations(movies) {
+      const list = $('rec-list');
+      list.replaceChildren();
+      movies.forEach((movie, index) => {
+        const item = el('li', 'rec-card');
+        const top = el('div', 'rec-top');
+        top.append(el('span', 'rank', 'RANK ' + String(index + 1).padStart(2, '0')));
+        const score = movie.score;
+        const normalized = typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 1;
+        if (normalized) top.append(el('span', 'affinity', Math.round(score * 100) + '% affinity'));
+        item.append(top);
+        if (normalized) {
+          const meter = el('meter', 'match-meter');
+          meter.min = 0; meter.max = 1; meter.value = score;
+          meter.setAttribute('aria-label', 'Relative model affinity: ' + Math.round(score * 100) + ' percent');
+          item.append(meter);
+        }
+        item.append(el('h3', '', titleOf(movie)));
+        const genres = el('div', 'genres');
+        for (const genre of genresOf(movie)) genres.append(el('span', 'genre', genre));
+        if (genres.childElementCount) item.append(genres);
+        const reason = el('div', 'reason');
+        reason.append(el('strong', '', 'Why this title'));
+        const explanation = typeof movie.reason === 'string' ? movie.reason : Array.isArray(movie.reason) ? movie.reason.join('; ') : '';
+        reason.append(el('p', '', explanation || 'No per-title explanation was returned by the model.'));
+        item.append(reason);
+        const imdb = imdbLink(movie);
+        if (imdb) item.append(imdb);
+        list.append(item);
+      });
+    }
+    recommendButton.addEventListener('click', async () => {
+      if (!favorites.size || fetchingRecommendations) return;
+      recommendationController?.abort();
+      recommendationController = new AbortController();
+      const version = ++recVersion;
+      const movieIds = Array.from(favorites.values(), movie => movie.id);
+      fetchingRecommendations = true;
+      renderFavorites();
+      $('rec-empty').hidden = true;
+      $('rec-list').replaceChildren();
+      $('rec-list').setAttribute('aria-busy', 'true');
+      status($('rec-status'), 'Ranking movies from your preferences…', 'loading');
+      try {
+        const result = await json('/api/recommend', {
+          method: 'POST', body: JSON.stringify({movie_ids: movieIds, limit: 10}),
+          headers: {'Content-Type': 'application/json'}, signal: recommendationController.signal
+        });
+        if (version !== recVersion) return;
+        if (!Array.isArray(result.recommendations)) throw new Error('The recommender response was incomplete.');
+        const movies = result.recommendations.filter(movie => validMovie(movie) && !favorites.has(keyOf(movie)));
+        renderRecommendations(movies);
+        if (movies.length) {
+          status($('rec-status'), movies.length + (movies.length === 1 ? ' recommendation' : ' recommendations') + ' based on your ' +
+            movieIds.length + (movieIds.length === 1 ? ' selection.' : ' selections.'), 'success');
+        } else {
+          status($('rec-status'), 'No recommendations found.');
+          $('rec-empty').hidden = false;
+          $('rec-empty').textContent = 'Try adding a different movie to broaden your taste profile.';
+        }
+      } catch (error) {
+        if (version !== recVersion || error.name === 'AbortError') return;
+        status($('rec-status'), 'Could not load recommendations. ' + errorText(error), 'error');
+        $('rec-empty').hidden = false;
+        $('rec-empty').textContent = 'Your selections are saved for this session. Try again.';
+      } finally {
+        if (version === recVersion) {
+          fetchingRecommendations = false;
+          $('rec-list').setAttribute('aria-busy', 'false');
+          renderFavorites();
+        }
+      }
+    });
+    const first = (...values) => values.find(value => value != null);
+    const metricValue = value => typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString(undefined, {maximumFractionDigits: 3}) : typeof value === 'string' ? value : '—';
+    const ratioValue = (value, percent = false) => typeof value === 'number' && Number.isFinite(value)
+      ? percent ? (value * 100).toFixed(1) + '%' : value.toFixed(3) : '—';
+    function renderMetrics(m) {
+      if (!m || typeof m !== 'object') throw new Error('The benchmark response was incomplete.');
+      const dataset = m.dataset || m.dataset_counts || {};
+      const statValues = [
+        ['Movies', first(dataset.movies, dataset.n_movies, dataset.movie_count, m.movies, m.n_movies, m.movie_count)],
+        ['Ratings', first(dataset.ratings, dataset.n_ratings, dataset.rating_count, m.ratings, m.n_ratings, m.rating_count)],
+        ['Users', first(dataset.users, dataset.n_users, dataset.user_count, m.users, m.n_users, m.user_count)],
+        ['Evaluated users', first(m.evaluated_users, m.n_evaluated_users, m.evaluation?.evaluated_users)],
+        ['Train interactions', first(m.train_ratings, m.train_count, m.split?.train_ratings, m.split?.train_count)],
+        ['Test interactions', first(m.test_ratings, m.test_count, m.split?.test_ratings, m.split?.test_count)]
+      ];
+      const stats = $('dataset-stats');
+      stats.replaceChildren();
+      for (const [label, value] of statValues) {
+        if (value == null || typeof value === 'object') continue;
+        const card = el('div', 'metric');
+        card.append(el('strong', '', metricValue(value)), el('span', '', label));
+        stats.append(card);
+      }
+      stats.hidden = !stats.childElementCount;
+      const k = first(m.k, m.top_k, m.evaluation?.k);
+      $('hit-heading').textContent = 'Hit rate' + (k != null ? '@' + k : '');
+      $('ndcg-heading').textContent = 'NDCG' + (k != null ? '@' + k : '');
+      $('recall-heading').textContent = 'Recall' + (k != null ? '@' + k : '');
+      const modelEntries = Object.entries(m.models || {});
+      const rows = $('metric-rows');
+      rows.replaceChildren();
+      for (const [name, model] of modelEntries) {
+        if (!model || typeof model !== 'object') continue;
+        const hit = first(model.hit_rate, model.hr, model.hit_rate_at_k, model['hit_rate@' + k]);
+        const ndcg = first(model.ndcg, model.ndcg_at_k, model['ndcg@' + k]);
+        const recall = first(model.recall, model.recall_at_k, model['recall@' + k]);
+        const label = name === 'popularity' ? 'Popularity baseline' : name === 'hybrid' ? 'Hybrid recommender' : name;
+        const row = el('tr');
+        row.append(el('td', '', label), el('td', '', ratioValue(hit, true)), el('td', '', ratioValue(ndcg)), el('td', '', ratioValue(recall, true)));
+        rows.append(row);
+      }
+      $('model-table').hidden = !rows.childElementCount;
+      const split = first(m.split?.method, m.split_method, typeof m.split === 'string' ? m.split : null);
+      const cutoff = first(m.time_cutoff, m.cutoff, m.cutoff_timestamp, m.split?.time_cutoff, m.split?.cutoff, m.split?.cutoff_timestamp);
+      const date = typeof cutoff === 'number' ? new Date(cutoff * 1000) : null;
+      const cutoffLabel = date && Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) + ' (UTC)' : cutoff;
+      $('split-info').textContent = [split ? 'Split: ' + split : '', cutoff != null ? 'Cutoff: ' + cutoffLabel : ''].filter(Boolean).join(' · ');
+      const allUsers = first(dataset.users, dataset.n_users, dataset.user_count, m.users, m.n_users, m.user_count);
+      const evaluatedUsers = first(m.evaluated_users, m.n_evaluated_users, m.evaluation?.evaluated_users);
+      const eligibleSummary = typeof allUsers === 'number' && typeof evaluatedUsers === 'number' ? evaluatedUsers.toLocaleString() + ' of ' + allUsers.toLocaleString() + ' users were eligible for evaluation. ' : '';
+      $('benchmark-caveat').textContent = eligibleSummary + 'This is one retrospective full-catalog benchmark with a global holdout, excluding movies seen in training. It does not establish performance on new users or in production.';
+      if (!stats.childElementCount && !rows.childElementCount) throw new Error('No benchmark values are available yet.');
+      $('metrics-content').hidden = false;
+    }
+    async function loadMetrics() {
+      metricsController?.abort();
+      metricsController = new AbortController();
+      const version = ++metricsVersion;
+      const button = $('load-metrics');
+      button.disabled = true;
+      button.textContent = 'Loading…';
+      $('metrics-content').hidden = true;
+      $('metrics-panel').setAttribute('aria-busy', 'true');
+      status($('metrics-status'), 'Loading model evaluation…', 'loading');
+      try {
+        const result = await json('/api/metrics', {signal: metricsController.signal});
+        if (version !== metricsVersion) return;
+        renderMetrics(result.metrics);
+        status($('metrics-status'), 'Benchmark loaded.', 'success');
+      } catch (error) {
+        if (version !== metricsVersion || error.name === 'AbortError') return;
+        status($('metrics-status'), 'Evaluation unavailable. ' + errorText(error), 'error');
+      } finally {
+        if (version === metricsVersion) {
+          button.textContent = 'Refresh';
+          button.disabled = false;
+          $('metrics-panel').setAttribute('aria-busy', 'false');
+        }
+      }
+    }
+    $('load-metrics').addEventListener('click', loadMetrics);
+    renderFavorites();
+    loadMetrics();
+  </script>
+</body>
+</html>
